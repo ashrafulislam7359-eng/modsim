@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ModSim — Analog Communication Simulator</title>
+<link rel="stylesheet" href="fonts/fonts.css"/>
+<link rel="manifest" href="manifest.json"/>
+<meta name="theme-color" content="#070b10"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="ModSim"/>
+<link rel="icon" type="image/png" href="icons/favicon-32.png"/>
+<link rel="apple-touch-icon" href="icons/icon-180.png"/>
+<link rel="stylesheet" href="style.css"/>
+<style>
+
+  /* ══ home.html — landing page only. Reuses style.css tokens/classes
+     (--bg, --col-*, .hdr, .badge, .btn-run, .panel …) for continuity
+     with the simulator; everything below is new and self-contained. ══ */
+
+  body { overflow-x: hidden; }
+
+  .hdr-home-btn {
+    font-family: var(--mono); font-size: 10px; font-weight: 700;
+    color: var(--accent); border: 1px solid var(--accent2);
+    border-radius: 6px; padding: 7px 12px; text-decoration: none;
+    letter-spacing: .04em; transition: background .15s, box-shadow .15s;
+    white-space: nowrap;
+  }
+  .hdr-home-btn:hover { background: rgba(0,153,204,.12); box-shadow: 0 2px 10px rgba(0,153,204,.2); }
+  .hdr-home-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ── HERO ── */
+  .hero {
+    position: relative;
+    min-height: min(78vh, 620px);
+    display: flex; align-items: center;
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .hero-canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    display: block;
+  }
+  .hero-scrim {
+    position: absolute; inset: 0;
+    background:
+      linear-gradient(180deg, rgba(7,11,16,.55) 0%, rgba(7,11,16,.72) 45%, var(--bg) 96%),
+      radial-gradient(ellipse at 12% 38%, rgba(7,11,16,.15), rgba(7,11,16,.78) 62%);
+  }
+  .hero-inner {
+    position: relative; z-index: 2;
+    max-width: 1180px; margin: 0 auto; padding: 0 28px;
+    width: 100%;
+  }
+  .hero-tag {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-family: var(--mono); font-size: 10px; font-weight: 700;
+    letter-spacing: .1em; color: var(--dim);
+    border: 1px solid var(--border2); border-radius: 20px;
+    padding: 5px 12px 5px 10px; margin-bottom: 20px;
+  }
+  .hero-tag .dot {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--green);
+    animation: pulse 1.2s ease-in-out infinite; flex-shrink: 0;
+  }
+  .hero-tag #heroSchemeLabel { color: var(--accent); font-weight: 700; transition: color .3s; }
+
+  .hero-title {
+    font-family: var(--ui); font-weight: 800; color: var(--text);
+    font-size: clamp(30px, 4.6vw, 52px); line-height: 1.08;
+    letter-spacing: -.01em; max-width: 15ch; margin-bottom: 16px;
+  }
+  .hero-sub {
+    font-size: clamp(13.5px, 1.4vw, 16px); line-height: 1.65; color: var(--dim);
+    max-width: 52ch; margin-bottom: 30px;
+  }
+  .hero-sub code {
+    font-family: var(--mono); font-size: .92em; color: var(--col-fft);
+    background: rgba(255,210,77,.08); padding: 1px 5px; border-radius: 3px;
+  }
+
+  .hero-cta-row { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+  .hero-cta {
+    display: inline-flex; align-items: center; gap: 9px;
+    padding: 13px 22px;
+    background: linear-gradient(135deg, #007a40, #009a54);
+    color: #fff; text-decoration: none;
+    border-radius: 8px; font-family: var(--mono); font-size: 12.5px; font-weight: 700;
+    letter-spacing: .05em; transition: all .2s;
+  }
+  .hero-cta:hover { background: linear-gradient(135deg, #009050, #00b862); transform: translateY(-1px); box-shadow: 0 4px 14px rgba(0,180,80,.3); }
+  .hero-cta:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  .hero-secondary {
+    font-family: var(--mono); font-size: 11.5px; font-weight: 600;
+    color: var(--dim); text-decoration: none; border-bottom: 1px solid var(--border2);
+    padding-bottom: 2px; transition: color .15s, border-color .15s;
+  }
+  .hero-secondary:hover { color: var(--accent); border-color: var(--accent2); }
+  .hero-secondary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  /* ── SECTIONS shared shell ── */
+  .land-section { max-width: 1180px; margin: 0 auto; padding: 64px 28px; }
+  .land-section + .land-section { border-top: 1px solid var(--border); padding-top: 56px; }
+  .land-head { max-width: 62ch; margin-bottom: 34px; }
+  .land-head h2 {
+    font-family: var(--ui); font-weight: 800; color: var(--text);
+    font-size: clamp(22px, 2.6vw, 30px); margin-bottom: 10px; letter-spacing: -.01em;
+  }
+  .land-head p { font-size: 13.5px; line-height: 1.65; color: var(--dim); }
+
+  /* ── FAMILIES ── */
+  .family-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .family-col { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .family-col .fam-name {
+    font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .1em;
+    color: var(--accent); margin-bottom: 8px;
+  }
+  .family-col .fam-desc { font-size: 12.5px; line-height: 1.55; color: var(--dim); margin-bottom: 16px; }
+  .fam-schemes { display: flex; flex-direction: column; gap: 10px; }
+  .fam-row { display: flex; align-items: flex-start; gap: 10px; }
+  .fam-row .badge { flex-shrink: 0; margin-top: 1px; }
+  .fam-row .fam-row-desc { font-size: 12px; line-height: 1.5; color: var(--text); }
+
+  /* ── FEATURES ── */
+  .feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .feature-tile { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
+  .feature-tile .ft-title {
+    font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--text);
+    margin-bottom: 6px; display: flex; align-items: center; gap: 8px;
+  }
+  .feature-tile .ft-title::before {
+    content: ''; width: 3px; height: 12px; border-radius: 2px; background: var(--accent); flex-shrink: 0;
+  }
+  .feature-tile .ft-desc { font-size: 12px; line-height: 1.55; color: var(--dim); }
+
+  /* ── FOOTER ── */
+  .land-footer {
+    border-top: 1px solid var(--border);
+    padding: 22px 28px 34px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  }
+  .land-footer-text { font-family: var(--mono); font-size: 10px; color: var(--mute); letter-spacing: .03em; }
+  .land-footer a { color: var(--dim); text-decoration: none; font-family: var(--mono); font-size: 10.5px; }
+  .land-footer a:hover { color: var(--accent); }
+  .land-footer a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  @media (max-width: 860px) {
+    .family-grid { grid-template-columns: 1fr; }
+    .feature-grid { grid-template-columns: repeat(2, 1fr); }
+    .hero { min-height: 72vh; }
+  }
+  @media (max-width: 520px) {
+    .feature-grid { grid-template-columns: 1fr; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-tag .dot { animation: none; }
+  }
+
+</style>
+</head>
+<body class="auth-locked">
+
+<div id="authGate" class="auth-gate checking" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <aside class="auth-scope" aria-hidden="true">
+    <canvas id="authScope"></canvas>
+    <div class="scope-tag"><i></i>Live · <b id="scopeLabel">AM</b></div>
+    <div class="scope-copy">
+      <h1>Sign in to start simulating</h1>
+      <p>Ten modulation schemes, live noise and demodulation. One login with your Student ID.</p>
+    </div>
+  </aside>
+
+  <main class="auth-pane">
+    <div class="auth-box">
+      <div class="auth-logo"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="#0b1a2a" stroke="#1e3a52"/><path d="M4 16 C8 4 12 4 16 16 S24 28 28 16" fill="none" stroke="#00d4ff" stroke-width="2" stroke-linecap="round"/></svg> <span>Analog Communication Simulator</span></div>
+
+      <section data-view="login">
+        <h2 id="authTitle">Welcome back</h2>
+        <p class="sub">Log in with your Student ID and password.</p>
+        <form id="loginForm" novalidate>
+          <div class="fld"><label for="lId">Student ID</label>
+            <input id="lId" name="id" class="mono" data-v="id" autocomplete="username" autocapitalize="characters" spellcheck="false" placeholder="e.g. 2301045"><p class="err"></p></div>
+          <div class="fld"><label for="lPw">Password</label>
+            <div class="pw"><input id="lPw" name="pw" type="password" data-v="req" autocomplete="current-password"><button type="button" class="pw-toggle" aria-label="Show password" aria-pressed="false">Show</button></div>
+            <p class="caps" hidden>Caps Lock is on</p><p class="err"></p></div>
+          <label class="check"><input type="checkbox" name="remember"> Keep me logged in on this device</label>
+          <p class="form-err" role="alert"></p>
+          <button class="btn" type="submit"><span>Log in</span></button>
+        </form>
+        <div class="alt"><button type="button" class="lnk" data-go="reset">Forgot password?</button>
+          <span>New here? <button type="button" class="lnk strong" data-go="reg1">Create an account</button></span></div>
+      </section>
+
+      <section data-view="reg1" hidden>
+        <div class="steps" aria-label="Step 1 of 2"><i class="on"></i><i></i></div>
+        <h2>Create your account</h2>
+        <p class="sub">Step 1 of 2 — who you are</p>
+        <form id="regForm" novalidate>
+          <div data-step="1">
+            <div class="fld"><label for="rName">Full name</label><input id="rName" name="name" data-v="name" autocomplete="name"><p class="err"></p></div>
+            <div class="fld"><label for="rId">Student ID</label><input id="rId" name="id" class="mono" data-v="id" autocapitalize="characters" spellcheck="false" autocomplete="off"><p class="err"></p></div>
+            <div class="fld"><label for="rPw">Password</label>
+              <div class="pw"><input id="rPw" name="pw" type="password" data-v="pw" autocomplete="new-password"><button type="button" class="pw-toggle" aria-label="Show password" aria-pressed="false">Show</button></div>
+              <div class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><span></span></div><p class="caps" hidden>Caps Lock is on</p><p class="err"></p></div>
+            <div class="fld"><label for="rPw2">Confirm password</label><input id="rPw2" name="pw2" type="password" data-v="pw2" autocomplete="new-password"><p class="err"></p></div>
+            <button class="btn" type="button" id="toStep2"><span>Continue</span></button>
+          </div>
+          <div data-step="2" hidden>
+            <fieldset class="fld"><legend>Semester</legend>
+              <div class="chips"><label><input type="radio" name="sem" value="1"><span>1</span></label><label><input type="radio" name="sem" value="2"><span>2</span></label><label><input type="radio" name="sem" value="3"><span>3</span></label><label><input type="radio" name="sem" value="4"><span>4</span></label><label><input type="radio" name="sem" value="5"><span>5</span></label><label><input type="radio" name="sem" value="6"><span>6</span></label><label><input type="radio" name="sem" value="7"><span>7</span></label><label><input type="radio" name="sem" value="8"><span>8</span></label></div><p class="err"></p></fieldset>
+            <div class="row2">
+              <div class="fld"><label for="rDept">Department</label><input id="rDept" name="dept" value="ETE" data-v="req"><p class="err"></p></div>
+              <div class="fld"><label for="rSec">Section <em>optional</em></label><input id="rSec" name="sec"></div>
+            </div>
+            <div class="fld"><label for="rEmail">Email <em>used to reset your password</em></label><input id="rEmail" name="email" type="email" data-v="email" autocomplete="email"><p class="err"></p></div>
+            <div class="fld"><label for="rPhone">Phone <em>optional</em></label><input id="rPhone" name="phone" type="tel" autocomplete="tel"></div>
+            <p class="form-err" role="alert"></p>
+            <div class="btns"><button class="btn ghost" type="button" id="backStep1">Back</button><button class="btn" type="submit"><span>Create account</span></button></div>
+          </div>
+        </form>
+        <div class="alt"><span>Already registered? <button type="button" class="lnk strong" data-go="login">Log in</button></span></div>
+      </section>
+
+      <section data-view="reset" hidden>
+        <h2>Reset password</h2>
+        <p class="sub">Enter your Student ID and the email you registered with.</p>
+        <form id="resetForm" novalidate>
+          <div class="fld"><label for="pId">Student ID</label><input id="pId" name="id" class="mono" data-v="id" autocapitalize="characters" autocomplete="off"><p class="err"></p></div>
+          <div class="fld"><label for="pEmail">Registered email</label><input id="pEmail" name="email" type="email" data-v="email" autocomplete="off"><p class="err"></p></div>
+          <div class="fld"><label for="pPw">New password</label>
+            <div class="pw"><input id="pPw" name="pw" type="password" data-v="pw" autocomplete="new-password"><button type="button" class="pw-toggle" aria-label="Show password" aria-pressed="false">Show</button></div>
+            <div class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><span></span></div><p class="err"></p></div>
+          <p class="form-err" role="alert"></p>
+          <button class="btn" type="submit"><span>Change password</span></button>
+        </form>
+        <div class="alt"><button type="button" class="lnk" data-go="login">Back to log in</button></div>
+      </section>
+
+      <p class="foot">Your account is saved on this device. Passwords are stored only as a salted hash.</p>
+    </div>
+  </main>
+</div>
+
+<div class="hdr">
+  <div class="hdr-left">
+    <div class="hdr-logo">📡</div>
+    <div>
+      <h1>ANALOG COMMUNICATION SIMULATOR
+        <span>AM · FM · PM · DSB-SC · SSB-SC · PAM · PWM · VSB · PPM · PCM</span>
+      </h1>
+    </div>
+  </div>
+  <div class="badges">
+    <span class="badge b-am">AM</span>
+    <span class="badge b-fm">FM</span>
+    <span class="badge b-pm">PM</span>
+    <span class="badge b-dsb">DSB-SC</span>
+    <span class="badge b-ssb">SSB-SC</span>
+    <span class="badge b-pam">PAM</span>
+    <span class="badge b-pwm">PWM</span>
+    <span class="badge b-vsb">VSB</span>
+    <span class="badge b-ppm">PPM</span>
+    <span class="badge b-pcm">PCM</span>
+  </div>
+  <div class="tabbar">
+    <button class="tab-btn active" id="tabBtnHome" onclick="switchTab('home')">🏠 Home</button>
+    <button class="tab-btn" id="tabBtnMain" onclick="switchTab('main')">📡 Main Simulator</button>
+    <button class="tab-btn" id="tabBtnAdv" onclick="switchTab('advanced')">🧮 Advanced: VSB · PPM · PCM · Metrics</button>
+    <button class="tab-btn" id="tabBtnTools" onclick="switchTab('tools')">🔊 Listen &amp; Tools</button>
+  </div>
+  <div class="auth-user" id="authUser" hidden>
+    <div><b id="authUserName">—</b><span id="authUserMeta"></span></div>
+    <button type="button" class="auth-logout" id="authLogout">LOG OUT</button>
+  </div>
+  <div class="hdr-right">ETE Sessional<br>Signal Simulator</div>
+</div>
+
+<div id="page-home">
+<section class="hero">
+  <canvas id="heroScope" class="hero-canvas"></canvas>
+  <div class="hero-scrim"></div>
+  <div class="hero-inner">
+    <span class="hero-tag"><span class="dot"></span>LIVE PREVIEW · <span id="heroSchemeLabel">AM</span></span>
+    <h1 class="hero-title">Watch one signal become ten.</h1>
+    <p class="hero-sub">
+      Take a single message tone and run it through ten classical analog and
+      pulse-modulation schemes — amplitude, angle, and pulse families, plus the
+      digital bridge — with adjustable noise, live demodulation, and
+      measured <code>output SNR</code> for each one.
+    </p>
+    <div class="hero-cta-row">
+      <a href="#" class="hero-cta" onclick="switchTab('main');return false;">▶ Launch Simulator</a>
+      <a href="#" class="hero-secondary" onclick="switchTab('advanced');return false;">🧮 Jump to Advanced Analysis</a>
+      <a href="#families" class="hero-secondary">See the signal families</a>
+    </div>
+  </div>
+</section>
+
+<section id="families" class="land-section">
+  <div class="land-head">
+    <h2>Ten schemes, three families — plus the digital bridge</h2>
+    <p>Every scheme in the simulator belongs to one of three families, grouped by what part of the carrier actually carries the message. A basic PCM chain bridges from analog to digital on its own.</p>
+  </div>
+  <div class="family-grid">
+
+    <div class="family-col">
+      <div class="fam-name">AMPLITUDE FAMILY</div>
+      <div class="fam-desc">The message rides on the carrier's amplitude.</div>
+      <div class="fam-schemes">
+        <div class="fam-row"><span class="badge b-am">AM</span><span class="fam-row-desc">Carrier + sidebands, envelope-detectable.</span></div>
+        <div class="fam-row"><span class="badge b-dsb">DSB-SC</span><span class="fam-row-desc">Carrier suppressed, needs coherent detection.</span></div>
+        <div class="fam-row"><span class="badge b-ssb">SSB-SC</span><span class="fam-row-desc">Only one sideband transmitted — half the bandwidth.</span></div>
+        <div class="fam-row"><span class="badge b-vsb">VSB</span><span class="fam-row-desc">A vestige of one sideband survives — the analog-TV compromise between DSB and SSB.</span></div>
+      </div>
+    </div>
+
+    <div class="family-col">
+      <div class="fam-name">ANGLE FAMILY</div>
+      <div class="fam-desc">The message rides on the carrier's frequency or phase.</div>
+      <div class="fam-schemes">
+        <div class="fam-row"><span class="badge b-fm">FM</span><span class="fam-row-desc">Instantaneous frequency shifts with m(t).</span></div>
+        <div class="fam-row"><span class="badge b-pm">PM</span><span class="fam-row-desc">Instantaneous phase shifts with m(t).</span></div>
+      </div>
+    </div>
+
+    <div class="family-col">
+      <div class="fam-name">PULSE FAMILY</div>
+      <div class="fam-desc">The message gates a baseband pulse train — no carrier at all.</div>
+      <div class="fam-schemes">
+        <div class="fam-row"><span class="badge b-pam">PAM</span><span class="fam-row-desc">Pulse height follows the sampled message.</span></div>
+        <div class="fam-row"><span class="badge b-pwm">PWM</span><span class="fam-row-desc">Pulse width follows the message, height stays fixed.</span></div>
+        <div class="fam-row"><span class="badge b-ppm">PPM</span><span class="fam-row-desc">Pulse position follows the message — height and width stay fixed.</span></div>
+      </div>
+      <div class="fam-desc" style="margin-top:14px;margin-bottom:0;">Plus <span class="badge b-pcm">PCM</span> — sampling → quantization → encoding, the bridge from analog to digital, in the Advanced tab.</div>
+    </div>
+
+  </div>
+</section>
+
+<section class="land-section">
+  <div class="land-head">
+    <h2>Inside the simulator</h2>
+    <p>Everything below runs from the same parameter panel and updates on one click — or live, while waveforms animate.</p>
+  </div>
+  <div class="feature-grid">
+
+    <div class="feature-tile">
+      <div class="ft-title">Five independent noise models</div>
+      <div class="ft-desc">Thermal, high-frequency, flicker/1-f, shot, and partition noise — each toggled and tuned on its own, layered on top of the base channel noise.</div>
+    </div>
+
+    <div class="feature-tile">
+      <div class="ft-title">Your voice as the message</div>
+      <div class="ft-desc">Record five seconds from your microphone and run it through any scheme instead of a synthetic tone.</div>
+    </div>
+
+    <div class="feature-tile">
+      <div class="ft-title">Reproducible by design</div>
+      <div class="ft-desc">The same parameters — including noise settings — always regenerate the exact same noise pattern, so results don't jump around between runs.</div>
+    </div>
+
+    <div class="feature-tile">
+      <div class="ft-title">Bandwidth &amp; output SNR</div>
+      <div class="ft-desc">Carson's-rule bandwidth and per-scheme output SNR, computed live from the current parameters — for all seven schemes at once.</div>
+    </div>
+
+    <div class="feature-tile">
+      <div class="ft-title">fc ≤ fm diagnostics</div>
+      <div class="ft-desc">Push the carrier frequency below the message frequency and the simulator explains exactly which receiver assumption breaks, and why.</div>
+    </div>
+
+    <div class="feature-tile">
+      <div class="ft-title">One-click export</div>
+      <div class="ft-desc">Every input parameter and every computed metric, dumped to a timestamped .txt file for your report — on both the Main and Advanced tabs.</div>
+    </div>
+
+    <div class="feature-tile">
+      <div class="ft-title">Advanced analysis suite</div>
+      <div class="ft-desc">Figure of Merit across every scheme, AM vs DSB-SC power efficiency, the FM threshold/click-noise effect, and an interactive pre-/de-emphasis toggle.</div>
+    </div>
+
+  </div>
+</section>
+
+<footer class="land-footer">
+  <span class="land-footer-text">ETE SESSIONAL — SIGNAL SIMULATOR</span>
+  <div style="display:flex;gap:18px;flex-wrap:wrap;">
+    <a href="#" onclick="switchTab('main');return false;">Open the simulator →</a>
+    <a href="#" onclick="switchTab('advanced');return false;">Open Advanced tab →</a>
+  </div>
+</footer>
+</div>
+
+<div id="page-main" style="display:none;">
+<div class="layout">
+
+  <div class="sidebar">
+    <div class="panel">
+      <div class="panel-title">Signal Parameters</div>
+
+      <div class="param-section">
+        <span class="sec-label sl-msg">MESSAGE</span>
+        <div class="param">
+          <label id="lbl_fm">Frequency fm (Hz)</label>
+          <input type="number" id="fm" value="1000" min="1" step="1" class="num-input">
+        </div>
+        <div class="param">
+          <label id="lbl_Am">Amplitude Am (V)</label>
+          <input type="number" id="Am" value="1" min="0.01" step="0.1" class="num-input">
+        </div>
+        <div class="param seed-row">
+          <label class="seed-check">
+            <input type="checkbox" id="voiceToggle" onchange="toggleVoiceMode()"><span class="seed-txt">🎙️ Live Voice Input (mic) as m(t)</span>
+          </label>
+        </div>
+        <div class="mic-level-wrap" id="micLevelWrap" style="display:none;">
+          <div class="mic-level-bar"><div class="mic-level-fill" id="micLevelFill"></div></div>
+        </div>
+        <input type="file" id="voiceFileInput" accept="audio/*" style="display:none" onchange="handleVoiceFileUpload(this)">
+        <button type="button" class="btn-export" style="margin-top:2px;width:100%;" onclick="document.getElementById('voiceFileInput').click()">📁 Or Upload Any Audio as Message</button>
+        <div class="status" id="voiceStatus" style="display:none;"></div>
+        <button class="btn-export" id="btnVoiceReset" onclick="resetVoiceCapture()" style="display:none;margin-top:6px;">🔁  Record New 5s Voice</button>
+      </div>
+
+      <div class="param-section">
+        <span class="sec-label sl-car">CARRIER</span>
+        <div class="param">
+          <label>Frequency fc (Hz)</label>
+          <input type="number" id="fc" value="10000" min="1" step="1" class="num-input">
+        </div>
+        <div class="param">
+          <label>Amplitude Ac (V)</label>
+          <input type="number" id="Ac" value="1" min="0.01" step="0.1" class="num-input">
+        </div>
+      </div>
+
+      <div class="param-section">
+        <span class="sec-label sl-mod">MODULATION</span>
+        <div class="param">
+          <label>AM Index μ</label>
+          <input type="number" id="ka" value="0.5" min="0" step="0.05" class="num-input">
+        </div>
+        <div class="param">
+          <label>FM Deviation Δf (Hz)</label>
+          <input type="number" id="df" value="2000" min="1" step="100" class="num-input">
+        </div>
+        <div class="param">
+          <label>PM Deviation kp (rad)</label>
+          <input type="number" id="kp" value="1.5" min="0" step="0.1" class="num-input">
+        </div>
+      </div>
+
+      <div class="param-section">
+        <span class="sec-label sl-pam">PAM</span>
+        <div class="param">
+          <label>Pulse Rate fp (Hz)</label>
+          <input type="number" id="fp" value="8000" min="1" step="100" class="num-input">
+        </div>
+        <div class="param">
+          <label>Duty Cycle η (%)</label>
+          <input type="number" id="pamDuty" value="20" min="2" max="95" step="1" class="num-input">
+        </div>
+      </div>
+
+      <div class="param-section">
+        <span class="sec-label sl-pwm">PWM</span>
+        <div class="param">
+          <label>Pulse Rate fpwm (Hz)</label>
+          <input type="number" id="fpwm" value="8000" min="1" step="100" class="num-input">
+        </div>
+        <div class="param">
+          <label>Duty Swing Δη (%)</label>
+          <input type="number" id="pwmSwing" value="40" min="1" max="49" step="1" class="num-input">
+        </div>
+      </div>
+
+      <div class="param-section">
+        <span class="sec-label sl-sim">SIMULATION</span>
+        <div class="param">
+          <label>Noise Power σ² (0 = off)</label>
+          <input type="number" id="noise" value="0.05" min="0" step="0.01" class="num-input">
+        </div>
+        <div class="param">
+          <label>Duration T (s) <span class="auto-tag">blank = auto (3 cycles of the slower of fm, fc)</span></label>
+          <input type="number" id="tstop" placeholder="auto" min="0.001" step="0.001" class="num-input">
+        </div>
+        <div class="param">
+          <label>Sampling Freq fs (Hz) <span style="color:#00ff88;font-size:8px;">blank = auto (12× highest of fm, fc, fc+Δf)</span></label>
+          <input type="number" id="fs_manual" placeholder="auto" min="1000" step="1000" class="num-input">
+        </div>
+        <div class="param seed-row">
+          <label class="seed-check">
+            <input type="checkbox" id="animToggle" checked onchange="toggleAnim()"><span class="seed-txt">⚡ Animate Waveforms (Live Flow)</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="param-section">
+        <span class="sec-label sl-xnoise">EXTRA NOISE SOURCES</span>
+        <div class="param seed-row">
+          <label class="seed-check"><input type="checkbox" id="noiseThermalOn" onchange="updateSingleNoisePreview('thermal')"><span class="seed-txt">🌡️ Thermal</span></label>
+          <input type="number" id="noiseThermalPow" value="0.03" min="0" step="0.005" class="num-input seed-input" oninput="updateSingleNoisePreview('thermal')">
+        </div>
+        <div class="param seed-row">
+          <label class="seed-check"><input type="checkbox" id="noiseHFOn" onchange="updateSingleNoisePreview('hf')"><span class="seed-txt">📶 High-Freq</span></label>
+          <input type="number" id="noiseHFPow" value="0.03" min="0" step="0.005" class="num-input seed-input" oninput="updateSingleNoisePreview('hf')">
+        </div>
+        <div class="param seed-row">
+          <label class="seed-check"><input type="checkbox" id="noiseFlickerOn" onchange="updateSingleNoisePreview('flicker')"><span class="seed-txt">🕯️ Flicker 1/f</span></label>
+          <input type="number" id="noiseFlickerPow" value="0.03" min="0" step="0.005" class="num-input seed-input" oninput="updateSingleNoisePreview('flicker')">
+        </div>
+        <div class="param seed-row">
+          <label class="seed-check"><input type="checkbox" id="noiseShotOn" onchange="updateSingleNoisePreview('shot')"><span class="seed-txt">🔫 Shot</span></label>
+          <input type="number" id="noiseShotPow" value="0.15" min="0" step="0.01" class="num-input seed-input" oninput="updateSingleNoisePreview('shot')">
+        </div>
+        <div class="param seed-row">
+          <label class="seed-check"><input type="checkbox" id="noisePartitionOn" onchange="updateSingleNoisePreview('partition')"><span class="seed-txt">✂️ Partition</span></label>
+          <input type="number" id="noisePartitionPow" value="0.08" min="0" step="0.01" class="num-input seed-input" oninput="updateSingleNoisePreview('partition')">
+        </div>
+      </div>
+
+      <button class="btn-run" onclick="runSim()">▶  RUN SIMULATION</button>
+      <button class="btn-reset" onclick="resetParams()">↺  Reset Defaults</button>
+      <button class="btn-export" id="btnExportTxt" onclick="exportTXT()">⭳  Export Values (TXT)</button>
+      <button class="btn-export" onclick="openManual()">📖  User Manual — How To Use</button>
+
+      <div class="status" id="status">⚡ Press RUN SIMULATION</div>
+    </div>
+  </div>
+
+  <div class="right">
+
+    <div class="section-box inv-box" id="invBox" style="display:none;">
+      <div class="panel-title inv-title">Carrier is at or below the message — what breaks</div>
+      <p class="inv-lead">The modulation maths below is still exact. What has failed is every <em>receiver</em> assumption, plus the sideband layout. Each condition is checked against your current values.</p>
+      <div class="inv-grid" id="invMetrics"></div>
+      <div class="inv-checks" id="invChecks"></div>
+    </div>
+
+    <div class="section-box">
+      <div class="panel-title">Base Signals</div>
+      <div class="grid3">
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:var(--col-msg)">Message m(t)</span><span class="peq">Am·cos(2π·fm·t)</span></div>
+          <canvas id="c_msg"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:var(--col-car)">Carrier c(t)</span><span class="peq">Ac·cos(2π·fc·t)</span></div>
+          <canvas id="c_car"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:#7dd4f0">AM / FM / PM Overlay</span><span class="peq">comparison</span></div>
+          <canvas id="c_over"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-box">
+      <div class="panel-title">Modulated Signals</div>
+      <div class="grid3">
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:var(--col-am)">AM — Clean</span><span class="peq">Ac[1+μ·m̂]cos(ωct)</span></div>
+          <canvas id="c_am"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:#ff8866">AM + Noise</span><span class="peq">AM + AWGN</span></div>
+          <canvas id="c_amn"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:var(--col-fft)">AM Spectrum</span><span class="peq">DFT near fc</span></div>
+          <canvas id="c_fft_am"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:var(--col-fm)">FM — Clean</span><span class="peq">Ac·cos(ωct+2πkf∫m·dt)</span></div>
+          <canvas id="c_fm"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:#55ee99">FM + Noise</span><span class="peq">FM + AWGN</span></div>
+          <canvas id="c_fmn"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:var(--col-fm)">FM Spectrum</span><span class="peq">DFT near fc</span></div>
+          <canvas id="c_fft_fm"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:var(--col-pm)">PM — Clean</span><span class="peq">Ac·cos(ωct+kp·m(t))</span></div>
+          <canvas id="c_pm"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:#bb88ff">PM + Noise</span><span class="peq">PM + AWGN</span></div>
+          <canvas id="c_pmn"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:var(--col-pm)">PM Spectrum</span><span class="peq">DFT near fc</span></div>
+          <canvas id="c_fft_pm"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:var(--col-dsb)">DSB-SC — Clean</span><span class="peq">Ac·m(t)·cos(ωct)</span></div>
+          <canvas id="c_dsb"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:#ffb87d">DSB-SC + Noise</span><span class="peq">DSB-SC + AWGN</span></div>
+          <canvas id="c_dsbn"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:var(--col-dsb)">DSB-SC Spectrum</span><span class="peq">DFT — no carrier line</span></div>
+          <canvas id="c_fft_dsb"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:var(--col-ssb)">SSB-SC (USB) — Clean</span><span class="peq">½Ac[m·cos−m̂·sin]</span></div>
+          <canvas id="c_ssb"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:#7cf0da">SSB-SC + Noise</span><span class="peq">SSB-SC + AWGN</span></div>
+          <canvas id="c_ssbn"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:var(--col-ssb)">SSB-SC Spectrum</span><span class="peq">DFT — single sideband</span></div>
+          <canvas id="c_fft_ssb"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:var(--col-pam)">PAM — Clean</span><span class="peq">Ac·m(t)·p(t)</span></div>
+          <canvas id="c_pam"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:#ffe066">PAM + Noise</span><span class="peq">PAM + AWGN</span></div>
+          <canvas id="c_pamn"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:var(--col-pam)">PAM Spectrum</span><span class="peq">DFT near fp (1st image)</span></div>
+          <canvas id="c_fft_pam"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:var(--col-pwm)">PWM — Clean</span><span class="peq">Ac·rect[width∝m(t)]</span></div>
+          <canvas id="c_pwm"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:#ff9ecf">PWM + Noise</span><span class="peq">PWM + AWGN</span></div>
+          <canvas id="c_pwmn"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:var(--col-pwm)">PWM Spectrum</span><span class="peq">DFT near fpwm (1st image)</span></div>
+          <canvas id="c_fft_pwm"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-box">
+      <div class="panel-title">Demodulated Signals — Recovered m(t)</div>
+      <div class="grid3">
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:var(--col-msg)">AM Demodulated</span><span class="peq">Envelope detector</span></div>
+          <canvas id="c_demod_am"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:var(--col-fm)">FM Demodulated</span><span class="peq">Frequency discriminator</span></div>
+          <canvas id="c_demod_fm"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:var(--col-pm)">PM Demodulated</span><span class="peq">Coherent detection</span></div>
+          <canvas id="c_demod_pm"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:var(--col-dsb)">DSB-SC Demodulated</span><span class="peq">Coherent detection</span></div>
+          <canvas id="c_demod_dsb"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:var(--col-ssb)">SSB-SC Demodulated</span><span class="peq">Coherent detection</span></div>
+          <canvas id="c_demod_ssb"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:var(--col-pam)">PAM Demodulated</span><span class="peq">Low-pass reconstruction filter</span></div>
+          <canvas id="c_demod_pam"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:var(--col-pwm)">PWM Demodulated</span><span class="peq">Low-pass reconstruction filter</span></div>
+          <canvas id="c_demod_pwm"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-box">
+      <div class="panel-title">Extra Noise Sources — Waveform Preview <span style="color:var(--dim);font-weight:600;font-size:8px;text-transform:none;letter-spacing:0;">(reference only — updates live as you edit the sliders in the sidebar; a source only affects the AM/FM/PM/DSB-SC/SSB-SC plots above once you tick its checkbox ON and press RUN)</span></div>
+      <div class="grid3">
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:#ff8866">Thermal Noise</span><span class="peq">Gaussian (AWGN)</span></div>
+          <canvas id="c_noise_thermal"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:#ffd24d">High-Frequency Noise</span><span class="peq">differentiated white</span></div>
+          <canvas id="c_noise_hf"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:#cc77ff">Flicker (1/f) Noise</span><span class="peq">pink noise</span></div>
+          <canvas id="c_noise_flicker"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:#ff4d6d">Shot Noise</span><span class="peq">Poisson impulses</span></div>
+          <canvas id="c_noise_shot"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:#4de6c8">Partition Noise</span><span class="peq">random-telegraph</span></div>
+          <canvas id="c_noise_partition"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-box">
+      <div class="panel-title">Performance — SNR &amp; BER</div>
+      <div class="grid3">
+        <div class="plot-card span2">
+          <div class="plot-head"><span class="ptitle" style="color:var(--col-fft)">Output SNR — AM / FM / PM</span><span class="peq">Post-detection (dB)</span></div>
+          <canvas id="c_snr" class="tall"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:var(--red)">Equivalent BER vs SNR</span><span class="peq">Illustrative BPSK-analogy — not a rigorous analog BER</span></div>
+          <canvas id="c_ber" class="tall"></canvas>
+        </div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric"><div class="m-label">AM Index μ</div><div class="m-val" id="r_mu" style="color:var(--col-am)">—</div><div class="m-sub" id="r_bwam">BW: —</div></div>
+        <div class="metric"><div class="m-label">FM Index β</div><div class="m-val" id="r_bfm" style="color:var(--col-fm)">—</div><div class="m-sub" id="r_bwfm">BW: —</div></div>
+        <div class="metric"><div class="m-label">PM Index βp</div><div class="m-val" id="r_bpm" style="color:var(--col-pm)">—</div><div class="m-sub" id="r_bwpm">BW: —</div></div>
+        <div class="metric"><div class="m-label">Message fm</div><div class="m-val" id="r_fm" style="color:var(--col-msg)">—</div><div class="m-sub" id="r_am">Am: —</div></div>
+        <div class="metric"><div class="m-label">Carrier fc</div><div class="m-val" id="r_fc" style="color:var(--col-car)">—</div><div class="m-sub" id="r_ac">Ac: —</div></div>
+        <div class="metric"><div class="m-label">Noise σ</div><div class="m-val" id="r_sigma" style="color:var(--text)">—</div><div class="m-sub" id="r_dur">T: —</div></div>
+      </div>
+
+      <div class="snr-row">
+        <div class="metric"><div class="m-label">AM Output SNR</div><div class="m-val" id="r_snr_am" style="color:var(--col-am)">—</div><div class="m-sub">dB</div></div>
+        <div class="metric"><div class="m-label">FM Output SNR</div><div class="m-val" id="r_snr_fm" style="color:var(--col-fm)">—</div><div class="m-sub">dB</div></div>
+        <div class="metric"><div class="m-label">PM Output SNR</div><div class="m-val" id="r_snr_pm" style="color:var(--col-pm)">—</div><div class="m-sub">dB</div></div>
+        <div class="metric"><div class="m-label">Equivalent BER (illustrative)</div><div class="m-val" id="r_ber" style="color:var(--red)">—</div><div class="m-sub" id="r_ber_note">at AM SNR</div></div>
+      </div>
+
+      <div class="overmod" id="overmod">⚠ Over-modulation! μ &gt; 1 — AM signal will distort.</div>
+
+      <div class="snr-row2">
+        <div class="metric"><div class="m-label">DSB-SC Output SNR</div><div class="m-val" id="r_snr_dsb" style="color:var(--col-dsb)">—</div><div class="m-sub" id="r_bwdsb">BW: —</div></div>
+        <div class="metric"><div class="m-label">SSB-SC Output SNR</div><div class="m-val" id="r_snr_ssb" style="color:var(--col-ssb)">—</div><div class="m-sub" id="r_bwssb">BW: —</div></div>
+      </div>
+
+      <div class="snr-row3">
+        <div class="metric"><div class="m-label">PAM Pulse Rate fp</div><div class="m-val" id="r_fp" style="color:var(--col-pam)">—</div><div class="m-sub" id="r_pamduty">Duty: —</div></div>
+        <div class="metric"><div class="m-label">PAM Output SNR</div><div class="m-val" id="r_snr_pam" style="color:var(--col-pam)">—</div><div class="m-sub">dB</div></div>
+        <div class="metric"><div class="m-label">PAM Bandwidth</div><div class="m-val" id="r_bwpam" style="color:var(--col-pam)">—</div><div class="m-sub">2 × message BW</div></div>
+      </div>
+      <div class="pamwarn" id="pamwarn">⚠ Undersampled! fp &lt; 2·fm — PAM violates Nyquist, message replicas around fp overlap and the recovered signal will alias/distort.</div>
+
+      <div class="snr-row4">
+        <div class="metric"><div class="m-label">PWM Pulse Rate fpwm</div><div class="m-val" id="r_fpwm" style="color:var(--col-pwm)">—</div><div class="m-sub" id="r_pwmswing">Swing: —</div></div>
+        <div class="metric"><div class="m-label">PWM Output SNR</div><div class="m-val" id="r_snr_pwm" style="color:var(--col-pwm)">—</div><div class="m-sub">dB</div></div>
+        <div class="metric"><div class="m-label">PWM Bandwidth</div><div class="m-val" id="r_bwpwm" style="color:var(--col-pwm)">—</div><div class="m-sub">2 × message BW</div></div>
+      </div>
+      <div class="pwmwarn" id="pwmwarn">⚠ Undersampled! fpwm &lt; 2·fm — PWM violates Nyquist, message replicas around fpwm overlap and the recovered signal will alias/distort.</div>
+
+    </div>
+
+    <div class="section-box">
+      <div class="panel-title">Phasor / Constellation Diagram — Instantaneous Phase (FM &amp; PM)</div>
+      <div class="formula-note">Each noisy passband signal is mixed down against local references 2·cos(2πfc t) and 2·sin(2πfc t), then low-pass filtered to recover baseband I(t)=cos(θ(t)) and Q(t)=sin(θ(t)) — the same I/Q step the FM/PM demodulators already do internally. The traced I–Q trajectory is the phasor/constellation view of that instantaneous phase: a clean tone traces a smooth closed arc, and channel noise visibly roughens the path — so you can see phase noise directly, not just its effect on the recovered waveform.</div>
+      <div class="grid3">
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:var(--col-fm)">FM Phasor</span><span class="peq">I(t) vs Q(t), noisy channel</span></div>
+          <canvas id="c_phasor_fm" class="tall"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:var(--col-pm)">PM Phasor</span><span class="peq">I(t) vs Q(t), noisy channel</span></div>
+          <canvas id="c_phasor_pm" class="tall"></canvas>
+        </div>
+      </div>
+    </div>
+
+
+  </div>
+</div>
+</div>
+
+<div id="page-tools" style="display:none;">
+  <div class="layout">
+  <div class="right" style="width:100%;">
+
+    <div class="section-box">
+      <div class="panel-title">🔊 Listen &amp; Tools</div>
+      <div class="formula-note">Moved out of the Main tab to keep that page shorter. Everything here (audio playback, A/B compare, analytical-vs-simulated SNR, and the feedback log) reads from the <b>same simulation run</b> you last computed on the <b>📡 Main Simulator</b> tab — nothing here re-runs the core math on its own. If a panel below looks empty or stale, switch back to Main, press <b>▶ RUN SIMULATION</b> (or record/upload your voice), then come back here.</div>
+    </div>
+
+    <div class="section-box">
+      <div class="panel-title">🔊 Listen — Demodulated Audio Playback</div>
+      <div class="formula-note">Plays the recovered signal out of your speakers. In 🎙️ Live Voice Input mode (mic <i>or</i> an uploaded audio file) this re-synthesizes AM/FM/PM/DSB-SC/SSB-SC over your <b>entire</b> captured take and plays it back in full — e.g. say "hello" and you'll hear the whole word through each scheme, not a looped fraction of a second. In synthetic-tone mode the short displayed window is looped for a couple of seconds so it stays audible. Press ▶ RUN SIMULATION on the Main tab first (or finish a voice capture/upload) so there is something to play.</div>
+      <div class="audio-row">
+        <button class="btn-export" onclick="playScheme('msg')">▶ Original Message</button>
+        <button class="btn-export" style="border-color:var(--col-am);color:var(--col-am)" onclick="playScheme('am')">▶ AM</button>
+        <button class="btn-export" style="border-color:var(--col-fm);color:var(--col-fm)" onclick="playScheme('fm')">▶ FM</button>
+        <button class="btn-export" style="border-color:var(--col-pm);color:var(--col-pm)" onclick="playScheme('pm')">▶ PM</button>
+        <button class="btn-export" style="border-color:var(--col-dsb);color:var(--col-dsb)" onclick="playScheme('dsb')">▶ DSB-SC</button>
+        <button class="btn-export" style="border-color:var(--col-ssb);color:var(--col-ssb)" onclick="playScheme('ssb')">▶ SSB-SC</button>
+        <button class="btn-reset" onclick="stopAudio()">⏹ Stop</button>
+      </div>
+      <div class="status" id="audioPlayStatus" style="margin-top:8px;">⚡ Run the simulation, then press a play button.</div>
+    </div>
+
+    <div class="section-box">
+      <div class="panel-title">🆚 A/B Compare — Same Noise, Two Schemes Side by Side</div>
+      <div class="formula-note">Pick two schemes below — both are pulled straight from the current simulation run (same σ² and any extra noise sources you enabled), so this is a fair side-by-side comparison instead of two separate runs. Re-run the simulation to refresh both sides at once, or just change a dropdown to re-render from the last run.</div>
+      <div class="ab-picker">
+        <label>Scheme A
+          <select id="abSchemeA" onchange="updateABCompare()">
+            <option value="am" selected>AM</option><option value="fm">FM</option><option value="pm">PM</option>
+            <option value="dsb">DSB-SC</option><option value="ssb">SSB-SC</option>
+          </select>
+        </label>
+        <label>Scheme B
+          <select id="abSchemeB" onchange="updateABCompare()">
+            <option value="am">AM</option><option value="fm" selected>FM</option><option value="pm">PM</option>
+            <option value="dsb">DSB-SC</option><option value="ssb">SSB-SC</option>
+          </select>
+        </label>
+      </div>
+      <div class="ab-row">
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" id="abLabelModA" style="color:var(--col-am)">A — AM (noisy)</span><span class="peq">modulated</span></div>
+          <canvas id="c_ab_mod_A"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" id="abLabelDemA" style="color:var(--col-am)">A — AM (demod)</span><span class="peq">SNR: <span id="abSNRA">—</span></span></div>
+          <canvas id="c_ab_dem_A"></canvas>
+        </div>
+      </div>
+      <div class="ab-row">
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" id="abLabelModB" style="color:var(--col-fm)">B — FM (noisy)</span><span class="peq">modulated</span></div>
+          <canvas id="c_ab_mod_B"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" id="abLabelDemB" style="color:var(--col-fm)">B — FM (demod)</span><span class="peq">SNR: <span id="abSNRB">—</span></span></div>
+          <canvas id="c_ab_dem_B"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-box">
+      <div class="panel-title">📐 Analytical vs Simulated SNR — Model Validation</div>
+      <div class="formula-note">Textbook single-tone formulas, referenced to a channel SNR γ = Ac²/(2·N0·W), where N0 ≈ 2σ²/fs is estimated by spreading the sidebar's σ² AWGN power over the sampling (Nyquist) bandwidth and W is the message bandwidth. <b>AM</b> (envelope): γ·μ²/2. <b>DSB-SC</b> (coherent): γ/2. <b>SSB-SC</b> (coherent): γ/4. <b>FM</b>: γ·(3/2)β², equivalently 3β²(β+1) times the carrier-to-noise ratio measured in Carson's bandwidth. <b>PM</b>: γ·kp²/2. Because γ is referenced to the carrier power, DSB-SC and SSB-SC come out 3 dB and 6 dB below γ for a unit-amplitude tone. The simulator's detector low-pass filters are also wider than W, so the simulated SNR normally sits below these ideal values. This γ is only an estimate — the simulator injects broadband AWGN in the time domain rather than a fixed-bandwidth channel, and the analytical column ignores any extra noise sources (Thermal/HF/Flicker/Shot/Partition) — so expect the error % to grow once those are switched on. Treat this as a sanity check on the Monte-Carlo SNR above, not as ground truth.</div>
+      <div id="analyticalGamma" style="font-family:var(--mono);font-size:9px;color:var(--dim);margin:6px 0 8px;">—</div>
+      <table class="snr-table">
+        <thead><tr><th>Scheme</th><th>Analytical SNR</th><th>Simulated SNR</th><th>Error %</th></tr></thead>
+        <tbody id="analyticalSnrBody"><tr><td colspan="4" style="text-align:center;color:var(--dim)">Run the simulation to populate.</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="section-box">
+      <div class="panel-title">🧪 Pedagogical Effectiveness — Mini User Study</div>
+      <div class="formula-note">A lightweight in-browser feedback log for gathering quick reactions from a handful of classmates/students, as light evidence of pedagogical effectiveness for a report or paper. Responses are stored only in this browser's local storage — nothing is sent anywhere — export to CSV to analyse or attach as supplementary data. For a short suggested protocol (sample size, consent line, before/after questions), see the companion study-guide file provided alongside this app.</div>
+      <div class="feedback-form">
+        <label>Student ID / Initials<input type="text" id="fbStudentId" placeholder="e.g. S07 (optional)"></label>
+        <label>Scheme they used
+          <select id="fbScheme">
+            <option value="AM">AM</option><option value="FM">FM</option><option value="PM">PM</option>
+            <option value="DSB-SC">DSB-SC</option><option value="SSB-SC">SSB-SC</option>
+            <option value="PAM">PAM</option><option value="PWM">PWM</option><option value="Overall">Overall / All</option>
+          </select>
+        </label>
+        <label>Clarity (1–5)
+          <select id="fbClarity"><option value="">—</option><option value="1">1 — confusing</option><option value="2">2</option><option value="3">3 — ok</option><option value="4">4</option><option value="5">5 — very clear</option></select>
+        </label>
+        <label>Usefulness (1–5)
+          <select id="fbUseful"><option value="">—</option><option value="1">1 — not useful</option><option value="2">2</option><option value="3">3 — ok</option><option value="4">4</option><option value="5">5 — very useful</option></select>
+        </label>
+        <label class="fb-wide">Comments<textarea id="fbComment" rows="2" placeholder="What was confusing / what helped?"></textarea></label>
+      </div>
+      <div class="audio-row" style="margin-top:8px;">
+        <button class="btn-run" style="padding:9px 16px;font-size:11px;" onclick="submitFeedback()">✚ Record Response</button>
+        <button class="btn-export" onclick="exportFeedbackCSV()">⭳ Export Responses (CSV)</button>
+        <button class="btn-reset" onclick="clearFeedback()">🗑 Clear All</button>
+      </div>
+      <div class="status" id="fbStatus" style="margin-top:8px;">⚡ No response recorded yet this session.</div>
+      <div id="fbSummary" style="font-family:var(--mono);font-size:9px;color:var(--dim);margin:8px 0;">n = 0</div>
+      <table class="snr-table">
+        <thead><tr><th>ID</th><th>Scheme</th><th>Clarity</th><th>Useful</th><th>Comment</th></tr></thead>
+        <tbody id="fbTableBody"><tr><td colspan="5" style="text-align:center;color:var(--dim)">No responses yet.</td></tr></tbody>
+      </table>
+    </div>
+
+  </div>
+  </div>
+</div>
+
+<div id="page-advanced" style="display:none;">
+<div class="layout">
+
+  <div class="sidebar">
+    <div class="panel">
+      <div class="panel-title">VSB Parameters</div>
+      <div class="param-section">
+        <span class="sec-label sl-vsb">VESTIGIAL SIDEBAND</span>
+        <div class="param"><label>Message fm (Hz)</label><input type="number" id="v_fm" value="1000" min="1" step="1" class="num-input"></div>
+        <div class="param"><label>Message Am (V)</label><input type="number" id="v_Am" value="1" min="0.01" step="0.1" class="num-input"></div>
+        <div class="param"><label>Carrier fc (Hz)</label><input type="number" id="v_fc" value="10000" min="1" step="1" class="num-input"></div>
+        <div class="param"><label>Carrier Ac (V)</label><input type="number" id="v_Ac" value="1" min="0.01" step="0.1" class="num-input"></div>
+        <div class="param"><label>Vestige Fraction v (%) <span class="auto-tag">0=SSB · 100=DSB</span></label><input type="number" id="v_vestige" value="30" min="0" max="100" step="5" class="num-input"></div>
+      </div>
+
+      <div class="panel-title">PPM Parameters</div>
+      <div class="param-section">
+        <span class="sec-label sl-ppm">PULSE POSITION</span>
+        <div class="param"><label>Message fm (Hz)</label><input type="number" id="p_fm" value="1000" min="1" step="1" class="num-input"></div>
+        <div class="param"><label>Message Am (V)</label><input type="number" id="p_Am" value="1" min="0.01" step="0.1" class="num-input"></div>
+        <div class="param"><label>Pulse Rate fp (Hz)</label><input type="number" id="p_fp" value="8000" min="1" step="100" class="num-input"></div>
+        <div class="param"><label>Max Shift (% of Tp/2)</label><input type="number" id="p_shift" value="35" min="1" max="49" step="1" class="num-input"></div>
+      </div>
+
+      <div class="panel-title">PCM Parameters</div>
+      <div class="param-section">
+        <span class="sec-label sl-pcm">PULSE CODE (BASIC)</span>
+        <div class="param"><label>Message fm (Hz)</label><input type="number" id="c_pcmfm" value="1000" min="1" step="1" class="num-input"></div>
+        <div class="param"><label>Message Am (V)</label><input type="number" id="c_Am" value="1" min="0.01" step="0.1" class="num-input"></div>
+        <div class="param"><label>Sampling Rate fs (Hz)</label><input type="number" id="c_fspcm" value="8000" min="1" step="100" class="num-input"></div>
+        <div class="param"><label>Quantization Bits N</label><input type="number" id="c_bits" value="4" min="1" max="8" step="1" class="num-input"></div>
+      </div>
+
+      <div class="panel-title">Analysis Inputs</div>
+      <div class="param-section">
+        <span class="sec-label sl-fom">FoM · EFFICIENCY · THRESHOLD</span>
+        <div class="param"><label>AM Index μ</label><input type="number" id="a_mu" value="0.5" min="0" step="0.05" class="num-input"></div>
+        <div class="param"><label>FM Index β = Δf/fm</label><input type="number" id="a_beta" value="2" min="0" step="0.1" class="num-input"></div>
+        <div class="param"><label>PM Index kp (rad)</label><input type="number" id="a_kp" value="1.5" min="0" step="0.1" class="num-input"></div>
+        <div class="param"><label>Message Tone fm for β_eff (Hz)</label><input type="number" id="a_fm_tone" value="1000" min="1" step="1" class="num-input"></div>
+        <div class="param"><label>Channel/Message BW W (Hz)</label><input type="number" id="a_fm_bw" value="15000" min="1" step="500" class="num-input"></div>
+      </div>
+
+      <div class="param-section">
+        <span class="sec-label sl-fom">PRE / DE-EMPHASIS</span>
+        <div class="switch-row">
+          <div><div class="switch-label">Pre/De-emphasis</div><div class="switch-sub">75 µs broadcast default</div></div>
+          <input type="checkbox" id="e_toggle" class="switch" checked onchange="runAll()">
+        </div>
+        <div class="param" style="margin-top:9px;"><label>Turnover f1 (Hz) <span class="auto-tag">75µs≈2122 · 50µs≈3183</span></label><input type="number" id="e_f1" value="2122" min="100" step="1" class="num-input"></div>
+      </div>
+
+      <div class="switch-row" style="margin-bottom:10px;">
+        <div><div class="switch-label">⚡ Auto-update while typing</div><div class="switch-sub">Off = only updates on ▶ RUN / UPDATE</div></div>
+        <input type="checkbox" id="advAutoToggle" class="switch" onchange="toggleAdvAuto()">
+      </div>
+
+      <button class="btn-run" onclick="runAll()">▶  RUN / UPDATE</button>
+      <button class="btn-reset" onclick="resetAdvanced()">↺  Reset Defaults</button>
+      <button class="btn-export" onclick="exportAdvancedTXT()">⭳  Export Values (TXT)</button>
+
+      <div class="status" id="status_adv">⚡ Loading…</div>
+      <div style="font-family:var(--mono);font-size:9px;color:var(--dim);opacity:.6;margin-top:6px;">build: <span id="buildTag"></span></div>
+    </div>
+  </div>
+
+  <div class="right">
+
+    <div class="section-box">
+      <div class="panel-title">VSB — Vestigial Sideband Modulation</div>
+      <div class="formula-note">s(t) = <b>Ac·Am/2</b>·cos(ωc+ωm)t &nbsp;+&nbsp; <b>v</b>·(Ac·Am/2)·cos(ωc−ωm)t — the upper sideband passes in full, a fraction <b>v</b> of the lower sideband survives the filter's roll-off. v=0% is pure SSB, v=100% is full DSB-SC.</div>
+      <div class="grid3">
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:var(--col-vsb)">VSB — Clean</span><span class="peq">partial LSB + full USB</span></div>
+          <canvas id="c_vsb"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:var(--col-fft)">VSB Spectrum</span><span class="peq">line spectrum near fc</span></div>
+          <canvas id="c_vsb_spec"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:#ffb38a">VSB Demodulated</span><span class="peq">coherent detection vs m(t)</span></div>
+          <canvas id="c_vsb_demod"></canvas>
+        </div>
+      </div>
+      <div class="snr-row3">
+        <div class="metric"><div class="m-label">VSB Bandwidth</div><div class="m-val" id="r_vsb_bw" style="color:var(--col-vsb)">—</div><div class="m-sub" id="r_vsb_bw_sub">—</div></div>
+        <div class="metric"><div class="m-label">Vestige Kept</div><div class="m-val" id="r_vsb_vest" style="color:var(--col-vsb)">—</div><div class="m-sub" id="r_vsb_vest_sub">—</div></div>
+        <div class="metric"><div class="m-label">LSB / USB Power</div><div class="m-val" id="r_vsb_pow" style="color:var(--col-vsb)">—</div><div class="m-sub" id="r_vsb_pow_sub">—</div></div>
+      </div>
+      <div class="snr-row3">
+        <div class="metric"><div class="m-label">VSB Output SNR</div><div class="m-val" id="r_vsb_snr" style="color:var(--col-vsb)">—</div><div class="m-sub">dB</div></div>
+      </div>
+    </div>
+
+    <div class="section-box">
+      <div class="panel-title">PPM — Pulse Position Modulation</div>
+      <div class="formula-note">Fixed-height, fixed-width pulses sit on a slotted grid of period Tp=1/fp. Each pulse is shifted from the centre of its slot by an amount proportional to the message sample at that slot — height and width stay constant, only <b>timing</b> carries the message. Completes the classic <b>PAM · PWM · PPM</b> pulse-modulation triad.</div>
+      <div class="grid3">
+        <div class="plot-card span2">
+          <div class="plot-head"><span class="ptitle" style="color:var(--col-ppm)">PPM Pulse Train</span><span class="peq">dashed: m(t) overlay</span></div>
+          <canvas id="c_ppm"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:#a8ffdd">PPM Demodulated</span><span class="peq">edge-timing vs m(t)</span></div>
+          <canvas id="c_ppm_demod"></canvas>
+        </div>
+      </div>
+      <div class="schemewarn" id="ppmwarn">⚠ Undersampled! fp &lt; 2·fm — PPM violates Nyquist, the message replicas around fp overlap and timing recovery will alias/distort.</div>
+      <div class="snr-row4">
+        <div class="metric"><div class="m-label">Pulse Rate fp</div><div class="m-val" id="r_ppm_fp" style="color:var(--col-ppm)">—</div><div class="m-sub" id="r_ppm_fp_sub">—</div></div>
+        <div class="metric"><div class="m-label">Max Time Shift</div><div class="m-val" id="r_ppm_shift" style="color:var(--col-ppm)">—</div><div class="m-sub" id="r_ppm_shift_sub">—</div></div>
+        <div class="metric"><div class="m-label">Bandwidth (approx)</div><div class="m-val" id="r_ppm_bw" style="color:var(--col-ppm)">—</div><div class="m-sub" id="r_ppm_bw_sub">—</div></div>
+      </div>
+      <div class="snr-row3">
+        <div class="metric"><div class="m-label">PPM Output SNR</div><div class="m-val" id="r_ppm_snr" style="color:var(--col-ppm)">—</div><div class="m-sub">dB</div></div>
+      </div>
+    </div>
+
+    <div class="section-box">
+      <div class="panel-title">PCM — Pulse Code Modulation (Sampling → Quantization → Encoding)</div>
+      <div class="formula-note">The bridge from analog to digital: m(t) is sampled at fs, each sample is <b>quantized</b> to one of 2<sup>N</sup> levels, and each level is <b>encoded</b> as an N-bit binary word transmitted serially at bit rate fs·N. Reconstruction is zero-order-hold + low-pass filter.</div>
+      <div class="grid3">
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:var(--col-pcm)">Sampled + Quantized</span><span class="peq">staircase vs m(t)</span></div>
+          <canvas id="c_pcm_quant"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:#d6bbff">Encoded Bit Stream</span><span class="peq">serial NRZ</span></div>
+          <canvas id="c_pcm_bits"></canvas>
+        </div>
+        <div class="plot-card">
+          <div class="plot-head"><span class="ptitle" style="color:#c7a8ff">Reconstructed</span><span class="peq">ZOH + LPF vs m(t)</span></div>
+          <canvas id="c_pcm_recon"></canvas>
+        </div>
+      </div>
+      <div class="snr-row4">
+        <div class="metric"><div class="m-label">Quantization</div><div class="m-val" id="r_pcm_bits" style="color:var(--col-pcm)">—</div><div class="m-sub" id="r_pcm_bits_sub">—</div></div>
+        <div class="metric"><div class="m-label">Bit Rate</div><div class="m-val" id="r_pcm_rate" style="color:var(--col-pcm)">—</div><div class="m-sub" id="r_pcm_rate_sub">—</div></div>
+        <div class="metric"><div class="m-label">SQNR (theory)</div><div class="m-val" id="r_pcm_sqnr_th" style="color:var(--col-pcm)">—</div><div class="m-sub" id="r_pcm_sqnr_th_sub">—</div></div>
+        <div class="metric"><div class="m-label">SQNR (measured)</div><div class="m-val" id="r_pcm_sqnr_m" style="color:var(--col-pcm)">—</div><div class="m-sub" id="r_pcm_sqnr_m_sub">—</div></div>
+      </div>
+      <div class="snr-row3">
+        <div class="metric"><div class="m-label">Reconstructed Output SNR</div><div class="m-val" id="r_pcm_snr" style="color:var(--col-pcm)">—</div><div class="m-sub">dB, after LPF</div></div>
+      </div>
+    </div>
+
+    <div class="section-box">
+      <div class="panel-title">Figure of Merit — Output SNR ÷ Channel SNR</div>
+      <div class="formula-note">FoM is the standard textbook comparison metric: how much each scheme multiplies the channel SNR into output SNR, for a sinusoidal message (Pn=0.5). Higher is better. DSB-SC/SSB-SC/VSB are the coherent-detection reference at FoM=1; AM's envelope detector always does worse; FM/PM trade bandwidth for FoM growing with the modulation index.</div>
+      <div class="plot-card">
+        <div class="plot-head"><span class="ptitle" style="color:var(--col-fft)">FoM Comparison</span><span class="peq">output SNR / channel SNR, ×</span></div>
+        <canvas id="c_fom" class="tall"></canvas>
+      </div>
+      <div class="metrics" id="fomTable" style="grid-template-columns:repeat(6,1fr);"></div>
+    </div>
+
+    <div class="section-box">
+      <div class="panel-title">Power Efficiency — Sideband vs Carrier</div>
+      <div class="formula-note">What fraction of the transmitted power actually carries the message (sidebands) versus is spent on an unmodulated carrier the receiver doesn't need. η_AM = μ²Pn/(1+μ²Pn); DSB-SC has no carrier term at all, so 100% of its power is message-carrying — the classic reason DSB-SC/SSB-SC beat AM in efficiency, at the cost of needing coherent detection.</div>
+      <div class="plot-card">
+        <div class="plot-head"><span class="ptitle" style="color:var(--col-am)">AM vs DSB-SC Power Split</span><span class="peq">% of total transmitted power</span></div>
+        <canvas id="c_eta" class="tall"></canvas>
+      </div>
+      <div class="snr-row4">
+        <div class="metric"><div class="m-label">AM → Sidebands</div><div class="m-val" id="r_eta_am_side" style="color:var(--col-am)">—</div><div class="m-sub">message power</div></div>
+        <div class="metric"><div class="m-label">AM → Carrier</div><div class="m-val" id="r_eta_am_car" style="color:var(--dim)">—</div><div class="m-sub">wasted power</div></div>
+        <div class="metric"><div class="m-label">DSB-SC → Sidebands</div><div class="m-val" id="r_eta_dsb_side" style="color:var(--col-dsb)">—</div><div class="m-sub">message power</div></div>
+        <div class="metric"><div class="m-label">DSB-SC → Carrier</div><div class="m-val" id="r_eta_dsb_car" style="color:var(--dim)">—</div><div class="m-sub">wasted power</div></div>
+      </div>
+    </div>
+
+    <div class="section-box">
+      <div class="panel-title">FM Threshold Effect</div>
+      <div class="formula-note">Above threshold, FM output SNR tracks channel CNR with a fixed processing-gain offset of <b>3β²(β+1)</b>. Below threshold, the discriminator's impulsive "click noise" makes output SNR collapse toward the raw CNR — the knee shown here. <i>Illustrative model (smooth logistic knee at the classic CNR≈10dB rule-of-thumb, rising with β) — not the exact click-noise integral.</i></div>
+      <div class="plot-card">
+        <div class="plot-head"><span class="ptitle" style="color:var(--col-fm)">Output SNR vs Channel CNR</span><span class="peq">dim line: ideal (no threshold) · bright: with clicking</span></div>
+        <canvas id="c_threshold" class="tall"></canvas>
+      </div>
+      <div class="chart-legend">
+        <span><i style="background:rgba(0,238,136,0.35)"></i>Ideal linear region</span>
+        <span><i style="background:var(--col-fm)"></i>With threshold/click noise</span>
+      </div>
+      <div class="snr-row3">
+        <div class="metric"><div class="m-label">Threshold CNR</div><div class="m-val" id="r_thresh_cnr" style="color:var(--col-fm)">—</div><div class="m-sub" id="r_thresh_cnr_sub">—</div></div>
+        <div class="metric"><div class="m-label">Processing Gain</div><div class="m-val" id="r_thresh_gain" style="color:var(--col-fm)">—</div><div class="m-sub" id="r_thresh_gain_sub">—</div></div>
+        <div class="metric"><div class="m-label">FM Index β</div><div class="m-val" id="r_thresh_beta" style="color:var(--col-fm)">—</div><div class="m-sub">= Δf/fm</div></div>
+      </div>
+    </div>
+
+    <div class="section-box">
+      <div class="panel-title">Pre-emphasis / De-emphasis</div>
+      <div class="formula-note">Pre-emphasis boosts the message above the turnover frequency f1=1/(2πRC) before modulation; de-emphasis applies the exact inverse at the receiver. Net effect: a flat message spectrum but a de-emphasized (suppressed at high f) discriminator noise floor — real broadcast FM gains ≈13 dB from this for W=15kHz, f1=2.1kHz (75µs), reproduced by the formula below.</div>
+      <div class="plot-card">
+        <div class="plot-head"><span class="ptitle" style="color:var(--red)">Discriminator Noise PSD</span><span class="peq">triangular (∝f²) — before vs after de-emphasis</span></div>
+        <canvas id="c_emphasis" class="tall"></canvas>
+      </div>
+      <div class="chart-legend">
+        <span><i style="background:rgba(255,77,109,0.4)"></i>No de-emphasis (∝f²)</span>
+        <span><i style="background:var(--green)"></i>With de-emphasis applied</span>
+      </div>
+      <div class="snr-row3">
+        <div class="metric"><div class="m-label">Turnover f1</div><div class="m-val" id="r_emph_f1" style="color:var(--green)">—</div><div class="m-sub" id="r_emph_f1_sub">—</div></div>
+        <div class="metric"><div class="m-label">SNR Improvement</div><div class="m-val" id="r_emph_improve" style="color:var(--green)">—</div><div class="m-sub" id="r_emph_improve_sub">—</div></div>
+        <div class="metric"><div class="m-label">Effective β at tone</div><div class="m-val" id="r_emph_beta" style="color:var(--green)">—</div><div class="m-sub" id="r_emph_beta_sub">—</div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<div id="manualOverlay" class="manual-overlay">
+  <div class="manual-box">
+    <div class="manual-head">
+      <span>📖 User Manual — Analog Communication Simulator</span>
+      <button class="manual-close" onclick="closeManual()">✕ Close</button>
+    </div>
+    <div class="manual-body">
+
+      <h4>1. Sidebar — Signal Parameters</h4>
+      <p><b>MESSAGE:</b> <code>fm</code> (message frequency) and <code>Am</code> (message amplitude) define the synthetic tone m(t)=Am·cos(2π·fm·t). Tick <b>🎙️ Live Voice Input</b> to replace it with your microphone instead — see section 4.</p>
+      <p><b>CARRIER:</b> <code>fc</code> and <code>Ac</code> define the carrier c(t)=Ac·cos(2π·fc·t). For a working link keep fc well above fm — roughly fc ≥ 10·fm. You can set fc at or below fm and the simulator will still run it; see section 7.</p>
+      <p><b>MODULATION:</b> <code>μ</code> controls AM depth (μ&gt;1 over-modulates and distorts — a warning banner appears), <code>Δf</code> is FM frequency deviation, <code>kp</code> is PM phase deviation (radians).</p>
+      <p><b>SIMULATION:</b> <code>σ²</code> is the base AWGN channel noise power. <code>Duration T</code> and <code>Sampling fs</code> can be left blank for sensible auto values — leave them blank unless you have a specific reason to override. <b>⚡ Animate Waveforms</b> keeps the top waveform plots scrolling live without re-running the full simulation.</p>
+
+      <h4>2. Extra Noise Sources</h4>
+      <p>Five additional, independently toggleable noise types you can layer on top of the base σ² noise: <b>Thermal</b> (plain Gaussian/AWGN), <b>High-Frequency</b> (hiss-like, energy weighted toward high frequencies), <b>Flicker/1-f</b> (pink noise, energy weighted toward low frequencies), <b>Shot</b> (random sharp impulses), and <b>Partition</b> (random step/level-jump process).</p>
+      <p>Tick a source's checkbox ON and set its power, then press <b>▶ RUN SIMULATION</b> to actually mix it into the AM/FM/PM/DSB-SC/SSB-SC "+Noise" plots. The <b>Waveform Preview</b> section (below Demodulated Signals) always shows what each source looks like on its own at its current power — it updates live as you move the sliders, but by itself it doesn't change any other plot until you turn the source ON and hit RUN.</p>
+      <p>Shot and Partition are event-based rather than continuous, and their event rate is specified per <i>sample</i> — about 3 impulses per 100 samples for Shot, one level jump per 85 for Partition. That keeps their character readable at any fs. An absolute rate in events per second would be more physical, but since fs is 12× the carrier while the plotted window is only a few message cycles, an absolute rate put well under one event in the whole window, which showed nothing useful.</p>
+
+      <h4>3. Buttons</h4>
+      <p><b>▶ RUN SIMULATION</b> — recomputes everything (signals, noise, demodulation, spectra, SNR/BER) from the current sidebar values.<br>
+      <b>↺ Reset Defaults</b> — restores all sliders/fields to their factory defaults and turns all noise sources off.<br>
+      <b>⭳ Export Values (TXT)</b> — downloads a text file with every input parameter and computed metric.</p>
+
+      <h4>4. Live Voice Input (mic) — or Upload Any Audio</h4>
+      <p>Ticking <b>🎙️ Live Voice Input</b> replaces the synthetic message tone with your live microphone audio. It records a fixed 5-second take (needs mic permission, and HTTPS or localhost); once captured the waveform freezes so plots stay stable. Press <b>🔁 Record New 5s Voice</b> to re-record.</p>
+      <p>Don't want to (or can't) use a live mic? Press <b>📁 Or Upload Any Audio as Message</b> instead and pick any audio file (a voice note, a saved recording, music, anything) — it's decoded, downmixed to mono, and dropped into the exact same pipeline as a mic take, so every plot, scheme, and the Listen tab treat it identically. This is the easiest way to feed the simulator a specific message of your choosing rather than only a live recording or a plain tone.</p>
+      <p>Either way, while voice mode is on the <code>fm</code> field is repurposed as a display "Window Length" control and <code>Am</code> becomes the output volume — not the actual message frequency/amplitude anymore.</p>
+
+      <h4>5. Reading the Plots</h4>
+      <p><b>Base Signals:</b> the raw message, carrier, and an AM/FM/PM overlay for comparison.<br>
+      <b>Modulated Signals:</b> for each scheme — a clean version, a noisy version, and its frequency spectrum near fc.<br>
+      <b>Demodulated Signals:</b> what each receiver recovers from the noisy signal — compare its shape to the original message plot to judge quality.<br>
+      <b>Extra Noise Preview:</b> see section 2.<br>
+      <b>Performance:</b> output SNR (dB) for each scheme, an illustrative BER-vs-SNR chart, and a metrics grid with modulation indices, bandwidths (Carson's rule), and per-scheme output SNR.</p>
+
+      <h4>6. Tips</h4>
+      <p>• If fc is very high relative to fm, the display window auto-caps and a warning banner explains how many carrier cycles you're actually seeing.<br>
+      • μ &gt; 1 triggers an over-modulation warning — the AM envelope will visibly clip/distort.<br>
+      • Runs are reproducible: the same parameter values (including noise settings) always regenerate the exact same noise pattern, so results won't jump around between RUN clicks unless you actually change something.</p>
+
+      <h4>7. Setting fc at or below fm</h4>
+      <p>Enter an <code>fc</code> that is less than or equal to <code>fm</code> and the simulation runs instead of refusing. A red panel appears above the plots listing the four conditions a real link depends on, which of them your values break, and what each failure does to the waveforms.</p>
+      <p>The short version: the transmitted signals are still mathematically exact, because nothing in the modulation formulas requires fc &gt; fm. What collapses is the receiving end. The <b>envelope detector</b> needs many carrier cycles per message cycle, so with a slow carrier it smooths the message away — the AM plot shows a fast wave at fm whose amplitude is shaped at fc, so the two signals have visibly swapped jobs. <b>Coherent detection</b> (DSB-SC, SSB-SC, PM) drops the message at fm and an image at 2fc ± fm; those only separate while fm &lt; fc, so past that no filter cutoff works and all three demodulate to distorted mush. In the <b>spectrum</b>, the lower sideband at fc − fm becomes negative and folds back to |fc − fm|, so the display is no longer symmetric about fc and SSB stops being meaningfully single-sideband. For <b>FM</b>, β = Δf/fm collapses toward zero, and if Δf &gt; fc the instantaneous frequency crosses zero and the recovered wave picks up rectified kinks.</p>
+      <p>Sampling is handled for you: fs auto-sizes to 12× whichever of fm, fc and fc+Δf is highest, and the time window shows three cycles of whichever of fm and fc is <i>slower</i>. So the distortion you see is real, not an artifact of the simulator undersampling its own signal.</p>
+
+      <h4>8. PAM — Pulse Amplitude Modulation</h4>
+      <p>PAM is built and displayed independently of the AM/FM/PM/DSB-SC/SSB-SC pipeline above — it has no carrier fc at all. Instead the message m(t) is gated on and off by a rectangular pulse train p(t) of <code>Pulse Rate fp</code> (Hz) and <code>Duty Cycle η</code> (%): <code>s(t) = Ac·(m(t)/Am)·p(t)</code>. This is the same construction as DSB-SC — message amplitude riding on a periodic carrier — just with the sinusoidal carrier swapped for a switching pulse train, which is why the "PAM Spectrum" plot reuses the same sideband-pair display centred on fp instead of fc.</p>
+      <p><b>Nyquist requirement:</b> fp must be at least 2·fm or the pulse train's image of the message at fp − fm folds back and overlaps the baseband copy — a status banner appears below the Performance metrics whenever this is violated. The default fp = 8000 Hz comfortably satisfies this for the default fm = 1000 Hz.</p>
+      <p><b>PAM Demodulation:</b> because PAM never leaves baseband (it is m(t) itself, just gated), recovery needs no local-oscillator mixing — only a low-pass filter that passes fm and rejects fp and its harmonics, shown in the "PAM Demodulated" plot. This is simpler than the coherent/envelope detectors the other four schemes need, and is exactly why PAM is normally used as the first stage of PCM/digital systems rather than transmitted over the air on its own — it stays bandwidth-hungry and noise-sensitive compared to AM/FM/PM/DSB-SC/SSB-SC.</p>
+
+      <h4>9. PWM — Pulse Width Modulation</h4>
+      <p>PWM is built and displayed the same way as PAM — independently of the AM/FM/PM/DSB-SC/SSB-SC pipeline, with no carrier fc. Instead of gating a fixed-height pulse on and off (PAM), the pulse <i>height</i> stays fixed at Ac and the <i>width</i> of each pulse in the train is what carries the message: <code>duty(t) = η₀ + (Δη/100)·(m(t)/Am)</code>, with η₀ fixed at 50% so the width swings symmetrically wider and narrower around the mid-point as m(t) rises and falls. <code>Pulse Rate fpwm</code> sets how many pulses per second carry this varying width, and <code>Duty Swing Δη</code> sets how far the width travels from 50% at full message amplitude — e.g. Δη = 40% sweeps the duty cycle between 10% and 90%.</p>
+      <p><b>Nyquist requirement:</b> exactly as with PAM, fpwm must be at least 2·fm or the pulse train's image of the message at fpwm − fm folds back and overlaps the baseband copy — a status banner appears below the PWM metrics whenever this is violated.</p>
+      <p><b>PWM Demodulation:</b> the average value of a rectangular pulse over one period is proportional to its duty cycle, so a low-pass filter that passes fm and rejects fpwm and its harmonics recovers m(t) from the width variations — the same reconstruction filter used for PAM, shown in the "PWM Demodulated" plot. In practice PWM is popular for motor/power control and Class-D audio because the constant pulse height is easy to switch efficiently, at the cost of the same bandwidth-hungry, noise-sensitive baseband transmission PAM has.</p>
+
+      <h4>10. Advanced Tab — VSB · PPM · PCM · Metrics</h4>
+      <p>The <b>🧮 Advanced</b> tab in the header switches to three more modulation schemes — <b>VSB</b> (Vestigial Sideband, the AM-family scheme between DSB and SSB, used in analog TV broadcast), <b>PPM</b> (Pulse Position Modulation, completing the PAM/PWM/PPM pulse-modulation triad), and a basic <b>PCM</b> chain (sampling → quantization → encoding, the analog-to-digital bridge) — plus a dedicated analysis section: <b>Figure of Merit</b> comparison across every scheme, <b>power efficiency</b> (AM vs DSB-SC sideband/carrier split), the <b>FM threshold effect</b> (output SNR vs channel CNR, with the click-noise knee), and an interactive <b>pre-emphasis/de-emphasis</b> toggle with the standard broadcast-FM improvement formula. It has its own parameters and never affects — and isn't affected by — the simulation in the Main tab; switching tabs just shows/hides each panel in place. Every field on this tab also auto-updates the plots a moment after you stop typing, so <b>▶ RUN / UPDATE</b> is only needed to force an immediate refresh.</p>
+
+      <h4>11. Phasor / Constellation Diagram (Main tab, below Performance)</h4>
+      <p>Two I–Q scatter/trajectory plots — one for FM, one for PM — built by mixing the <i>noisy</i> passband signal down against local cos/sin references at fc, exactly like the FM/PM demodulators do internally, then plotting I(t) vs Q(t) instead of just the recovered waveform. A clean signal traces a smooth arc; the rougher the path, the more the channel noise is corrupting the instantaneous phase — useful for building intuition about why FM/PM are phase-based schemes.</p>
+
+      <h4>12. 🔊 Listen — Demodulated Audio Playback <span style="color:var(--dim);font-weight:600;">(now on the 🔊 Listen &amp; Tools tab)</span></h4>
+      <p>Plays the demodulated signals back through your speakers. In <b>🎙️ Live Voice Input</b> mode (mic or uploaded file) this now re-synthesizes AM/FM/PM/DSB-SC/SSB-SC over your <i>entire</i> captured take and plays that back in full, so you actually hear your whole message — e.g. "hello" — degraded by each scheme, instead of a short slice. In synthetic-tone mode the short displayed window is still looped for ~1.6s so a few cycles of a tone stay audible. Needs a RUN (or a finished voice capture/upload) first.</p>
+      <p><i>Fixed:</i> earlier, voice-mode playback accidentally reused the tiny plot-display window — sized by the repurposed "Window Length" (<code>fm</code>) field, a few milliseconds by default — so looping it just produced a single continuous buzz/tone instead of intelligible speech. Listen now always processes and plays the full 5-second take (or full uploaded file) regardless of what the Window Length slider is set to; that slider only affects the on-screen plots.</p>
+
+      <h4>13. 🆚 A/B Compare Mode <span style="color:var(--dim);font-weight:600;">(now on the 🔊 Listen &amp; Tools tab)</span></h4>
+      <p>Pick any two schemes from the dropdowns and their noisy/demodulated waveforms plus output SNR render side by side, pulled from the exact same simulation run (identical σ² and any extra noise sources) — a fair head-to-head rather than two separate runs. Changing a dropdown re-renders instantly from the last RUN; press ▶ RUN SIMULATION again to refresh both sides with a fresh noise draw.</p>
+
+      <h4>14. 📐 Analytical vs Simulated SNR <span style="color:var(--dim);font-weight:600;">(now on the 🔊 Listen &amp; Tools tab)</span></h4>
+      <p>Compares each scheme's Monte-Carlo simulated output SNR (the same number shown in the Performance section) against the matching textbook single-tone formula, referenced to an estimated channel SNR γ = Ac²/(2·N0·W). An Error % column flags how far the simulated result sits from the idealized formula — small for a clean, well-conditioned run, larger once extra noise sources are switched on (the analytical side doesn't model those) or when fc is close to fm. This is meant as a validation sanity-check for a report/paper, not a precision benchmark — see the panel's own note for the exact assumptions and their limits.</p>
+
+      <h4>15. 🧪 Mini User Study / Feedback Log <span style="color:var(--dim);font-weight:600;">(now on the 🔊 Listen &amp; Tools tab)</span></h4>
+      <p>A simple in-browser form — scheme used, Clarity (1–5), Usefulness (1–5), optional comment — that logs responses to this browser's local storage only (nothing leaves the device) and shows a running average plus a small response table. Export to CSV any time for analysis or as supplementary data for a pedagogical-effectiveness write-up. Use "🗑 Clear All" to wipe stored responses (e.g. between classes/sections) — this cannot be undone.</p>
+
+      <h4>16. 🔊 Listen &amp; Tools tab</h4>
+      <p>Sections 12–15 above (Listen, A/B Compare, Analytical vs Simulated SNR, and the Feedback Log) now live on their own <b>🔊 Listen &amp; Tools</b> tab in the header, instead of stacked below the Phasor diagram on the Main tab. They still read from the same simulation you last ran on <b>📡 Main Simulator</b> — switching tabs doesn't re-run or reset anything, it only shows/hides panels, exactly like the existing Main/Advanced split.</p>
+
+    </div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+<script>
+/* Register the service worker (only on http/https, so double-clicking index.html still works). */
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('service-worker.js').catch(function (e) { console.warn('SW registration failed', e); }); });
+}
+</script>
+</body>
+</html>
